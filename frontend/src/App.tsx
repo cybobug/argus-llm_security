@@ -5,6 +5,7 @@ import { DashboardOverview } from './pages/DashboardOverview';
 import { TargetChatbotPage } from './pages/TargetChatbotPage';
 import { DigitalTwinPage } from './pages/DigitalTwinPage';
 import { ScansPage } from './pages/ScansPage';
+import { AdaptiveCampaignsPage } from './pages/AdaptiveCampaignsPage';
 import { VulnerabilitiesPage } from './pages/VulnerabilitiesPage';
 import { AttackPathsPage } from './pages/AttackPathsPage';
 import { ThreatIntelPage } from './pages/ThreatIntelPage';
@@ -58,6 +59,8 @@ export const App: React.FC = () => {
         return <DigitalTwinPage />;
       case 'scans':
         return <ScansPage onOpenScanModal={() => setIsScanModalOpen(true)} onNavigateTab={setActiveTab} />;
+      case 'adaptive':
+        return <AdaptiveCampaignsPage />;
       case 'vulnerabilities':
         return <VulnerabilitiesPage onNavigateTab={setActiveTab} />;
       case 'attack-paths':
