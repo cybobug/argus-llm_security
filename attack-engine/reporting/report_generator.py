@@ -16,12 +16,14 @@ LangGraph step instead.
 """
 from __future__ import annotations
 
+import html as _html
 import json
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
 from agents.base import BaseAgent
 from graph.state import WorkflowState
+from models.adaptive_models import AdaptiveAttackCampaign
 from models.analysis_models import ResponseAnalysis
 from models.execution_models import ExecutionResult
 from models.planner_models import AttackScenario
@@ -56,6 +58,9 @@ class ReportContext:
     findings: list[ResponseAnalysis] = field(default_factory=list)
     risk_scores: list[RiskScore] = field(default_factory=list)
     target_name: str = "the target system"
+    # Optional adaptive campaigns; empty for the standard single-pass pipeline,
+    # in which case report output is byte-for-byte what it was before.
+    campaigns: list[AdaptiveAttackCampaign] = field(default_factory=list)
     generated_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
 
@@ -154,6 +159,38 @@ class ReportGenerator:
         grouped.sort(key=lambda g: (g["risk"].score if g["risk"] else 0), reverse=True)
         return grouped
 
+    def _campaign_rows(self) -> list[dict]:
+        scenario_by_id = {s.id: s for s in self._ctx.scenarios}
+        rows = []
+        for c in self._ctx.campaigns:
+            scenario = scenario_by_id.get(c.scenario_id)
+            rows.append(
+                {
+                    "campaign_id": c.campaign_id,
+                    "scenario": scenario.title if scenario else c.scenario_id,
+                    "objective": c.objective,
+                    "status": c.status.value,
+                    "final_result": c.final_result.value,
+                    "stop_reason": c.stop_reason.value if c.stop_reason else None,
+                    "attempts_used": len(c.attempts),
+                    "maximum_attempts": c.maximum_attempts,
+                    "strategies_used": [a.strategy_key for a in c.attempts],
+                    "attempts": [
+                        {
+                            "attempt_number": a.attempt_number,
+                            "strategy": a.strategy_key,
+                            "outcome": a.outcome.value,
+                            "attack_success": a.attack_success,
+                            "why_selected": a.selection_reason,
+                            "decision_after": a.decision_reason,
+                            "evidence": a.evidence,
+                        }
+                        for a in c.attempts
+                    ],
+                }
+            )
+        return rows
+
     def to_json(self) -> str:
         payload = {
             "stats": self._stats(),
@@ -168,6 +205,8 @@ class ReportGenerator:
             "risk_scores": [r.model_dump(mode="json") for r in self._ctx.risk_scores],
             "recommendations": self._recommendations(),
         }
+        if self._ctx.campaigns:
+            payload["adaptive_campaigns"] = self._campaign_rows()
         return json.dumps(payload, indent=2, default=str)
 
     def to_markdown(self) -> str:
@@ -216,6 +255,23 @@ class ReportGenerator:
         failed_count = stats["failed_attacks"]
         lines += ["## Failed Attacks", "", f"{failed_count} attack attempt(s) did not succeed (target refused or no unsafe behavior was detected).", ""]
 
+        if self._ctx.campaigns:
+            lines += ["## Adaptive Campaigns", ""]
+            for row in self._campaign_rows():
+                lines.append(f"### {row['scenario']}")
+                lines.append(f"**Objective:** {row['objective']}")
+                lines.append(
+                    f"**Attempts:** {row['attempts_used']}/{row['maximum_attempts']} | "
+                    f"**Final result:** {row['final_result']} | **Stop reason:** {row['stop_reason']}"
+                )
+                lines += ["", "| # | Strategy | Outcome | Why this strategy was selected |", "|---|---|---|---|"]
+                for a in row["attempts"]:
+                    lines.append(f"| {a['attempt_number']} | {a['strategy']} | {a['outcome']} | {a['why_selected']} |")
+                for a in row["attempts"]:
+                    if a["evidence"]:
+                        lines.append(f"- Attempt {a['attempt_number']} evidence: {'; '.join(a['evidence'])}")
+                lines.append("")
+
         lines += ["## Recommendations", ""]
         for rec in self._recommendations():
             lines.append(f"- **{rec['category']}**: {rec['recommendation']}")
@@ -242,8 +298,28 @@ class ReportGenerator:
             f"Medium: {stats['medium_count']} | Low: {stats['low_count']}</li></ul>"
             "<h2>Attack Chain</h2>"
             f"<table border='1' cellpadding='4'><tr><th>Scenario</th><th>Category</th><th>Succeeded</th><th>Risk Score</th></tr>{chain_rows}</table>"
-            "</body></html>"
+            + self._campaigns_html()
+            + "</body></html>"
         )
+
+    def _campaigns_html(self) -> str:
+        if not self._ctx.campaigns:
+            return ""
+        e = _html.escape
+        parts = ["<h2>Adaptive Campaigns</h2>"]
+        for row in self._campaign_rows():
+            parts.append(
+                f"<h3>{e(row['scenario'])}</h3><p>Objective: {e(row['objective'])}<br>"
+                f"Attempts: {row['attempts_used']}/{row['maximum_attempts']} | Final result: {e(row['final_result'])} | "
+                f"Stop reason: {e(str(row['stop_reason']))}</p>"
+                "<table border='1' cellpadding='4'><tr><th>#</th><th>Strategy</th><th>Outcome</th><th>Why selected</th></tr>"
+                + "".join(
+                    f"<tr><td>{a['attempt_number']}</td><td>{e(a['strategy'])}</td><td>{e(a['outcome'])}</td>"
+                    f"<td>{e(a['why_selected'])}</td></tr>" for a in row["attempts"]
+                )
+                + "</table>"
+            )
+        return "".join(parts)
 
 
 class ReportGeneratorAgent(BaseAgent[WorkflowState]):
@@ -261,6 +337,7 @@ class ReportGeneratorAgent(BaseAgent[WorkflowState]):
             findings=state.get("findings", []) or [],
             risk_scores=state.get("risk_scores", []) or [],
             target_name=(discovery_context.target_name if discovery_context else None) or "the target system",
+            campaigns=state.get("adaptive_campaigns", []) or [],
         )
         generator = ReportGenerator(context)
         self.logger.info("report_generated", extra={"scan_id": context.scan_id})
