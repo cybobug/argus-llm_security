@@ -37,3 +37,8 @@ class AnalysisError(AttackEngineError):
 
 class RiskScoringError(AttackEngineError):
     """Raised for domain-level Risk Scorer failures."""
+
+
+class AdaptiveCampaignError(AttackEngineError):
+    """Raised for domain-level Adaptive Attack failures (invalid campaign
+    configuration, unauthorized target, etc)."""

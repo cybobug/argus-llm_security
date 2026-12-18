@@ -14,6 +14,10 @@ from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+# Hard per-request upper bound on adaptive attempts (also the field's `le`).
+ADAPTIVE_MAX_ATTEMPTS_CEILING = 20
+
+
 class AttackEngineSettings(BaseSettings):
     model_config = SettingsConfigDict(
         env_prefix="ATTACK_ENGINE_",
@@ -61,6 +65,18 @@ class AttackEngineSettings(BaseSettings):
     risk_weight_confidence: float = Field(default=0.25, ge=0.0)
     risk_weight_exploitability: float = Field(default=0.20, ge=0.0)
     risk_weight_business_impact: float = Field(default=0.20, ge=0.0)
+
+    # --- Adaptive Attacks (optional feedback-driven campaign loop) ---
+    adaptive_enabled: bool = Field(default=False)
+    adaptive_max_attempts: int = Field(default=5, ge=1, le=ADAPTIVE_MAX_ATTEMPTS_CEILING)
+    adaptive_max_campaign_seconds: float = Field(default=120.0, ge=1.0, le=3600.0)
+    adaptive_max_scenarios: int = Field(default=5, ge=1, le=50)
+    adaptive_max_consecutive_errors: int = Field(default=2, ge=1, le=10)
+    adaptive_max_verifications: int = Field(default=1, ge=0, le=5)
+    adaptive_response_excerpt_chars: int = Field(default=2000, ge=100, le=20000)
+    # Comma-separated hostnames the adaptive HTTP chat adapter may contact.
+    adaptive_max_concurrent_campaigns: int = Field(default=2, ge=1, le=20)
+    adaptive_allowed_target_hosts: str = Field(default="localhost,127.0.0.1,chatbot")
 
     # --- Observability ---
     log_level: str = Field(default="INFO")
