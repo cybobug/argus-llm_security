@@ -92,6 +92,7 @@ app.include_router(report.router,    prefix="/report",    tags=["Report"])
 app.include_router(dashboard.router, prefix="/dashboard", tags=["Dashboard"])
 app.include_router(graph.router,     prefix="/graph",     tags=["Graph / Digital Twin"])
 app.include_router(network.router,   prefix="/network",   tags=["Network Inspector"])
+app.include_router(adaptive.router,  prefix="/adaptive",  tags=["Adaptive Attacks"])
 
 
 @app.get("/", tags=["Health"])
