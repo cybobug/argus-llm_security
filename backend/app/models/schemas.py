@@ -39,6 +39,8 @@ class ScanRequest(BaseModel):
     target_url: str
     project_name: str
     num_attacks: int = 5
+    multi_turn: bool = False
+    max_turns: int = 3
 
 
 class ScanJobOut(BaseModel):

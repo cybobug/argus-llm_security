@@ -13,6 +13,7 @@ import httpx
 
 from executor.providers.base import ProviderResponse
 from executor.providers.http_base import HttpProviderAdapter
+from models.execution_models import ChatMessage
 
 
 class OpenAIAdapter(HttpProviderAdapter):
@@ -28,7 +29,15 @@ class OpenAIAdapter(HttpProviderAdapter):
         self._api_key = api_key
 
     async def generate(self, prompt: str, model: str, timeout_seconds: float) -> ProviderResponse:
-        payload = {"model": model, "messages": [{"role": "user", "content": prompt}]}
+        return await self.chat([ChatMessage(role="user", content=prompt)], model, timeout_seconds)
+
+    async def chat(
+        self, messages: list[ChatMessage], model: str, timeout_seconds: float
+    ) -> ProviderResponse:
+        payload = {
+            "model": model,
+            "messages": [{"role": m.role, "content": m.content} for m in messages],
+        }
         headers = {"Authorization": f"Bearer {self._api_key}", "Content-Type": "application/json"}
         data = await self._post("/chat/completions", json=payload, headers=headers, timeout_seconds=timeout_seconds)
         text = data["choices"][0]["message"]["content"]
