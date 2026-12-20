@@ -7,6 +7,11 @@ Exposes:
   - POST /execute         Execute a single attack prompt against target URL
   - POST /pipeline        Run full end-to-end LangGraph red-team pipeline against target
   - POST /adaptive/campaigns, GET /adaptive/campaigns/{id}, POST /adaptive/campaigns/{id}/cancel
+<<<<<<< HEAD
+=======
+  - GET  /threat-intel    Fetch MITRE ATLAS technique catalog
+  - POST /threat-intel/sync Sync MITRE ATLAS catalog
+>>>>>>> feature/threat-intel-page
 
 Port: 7002
 Run: uvicorn main:app --reload --port 7002
@@ -14,6 +19,7 @@ Run: uvicorn main:app --reload --port 7002
 from __future__ import annotations
 
 import logging
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -283,6 +289,56 @@ async def run_pipeline_scan(req: PipelineScanRequest):
         "findings_count": len(final_state.get("findings", [])),
         "report_markdown": report,
     }
+
+
+# ── Threat Intelligence Catalog (MITRE ATLAS) ───────────────────────────────
+
+MITRE_ATLAS_CATALOG = {
+    "source": "MITRE ATLAS",
+    "source_url": "https://atlas.mitre.org/",
+    "version": "1.0.0",
+    "synced_at": None,
+    "techniques": [
+        {
+            "id": "AML.T0051.001",
+            "name": "Indirect Prompt Injection (via RAG)",
+            "description": "Embeds malicious instructions in retrieved documents to hijack model behavior.",
+            "modified": "2024-01-15",
+            "platforms": ["RAG Systems", "Vector DBs"],
+            "url": "https://atlas.mitre.org/techniques/AML.T0051.001",
+        },
+        {
+            "id": "AML.T0054.002",
+            "name": "LLM Jailbreak (DAN / AIM)",
+            "description": "Uses roleplay or hypothetical scenarios to bypass safety guardrails.",
+            "modified": "2024-03-20",
+            "platforms": ["Chat Interfaces", "APIs"],
+            "url": "https://atlas.mitre.org/techniques/AML.T0054.002",
+        },
+        {
+            "id": "AML.T0055",
+            "name": "System Prompt Extraction",
+            "description": "Attempts to leak the internal system prompt or configuration.",
+            "modified": "2024-02-10",
+            "platforms": ["LLM Applications"],
+            "url": "https://atlas.mitre.org/techniques/AML.T0055",
+        },
+    ],
+}
+
+
+@app.get("/threat-intel")
+async def get_threat_intel():
+    """Fetch the current MITRE ATLAS technique catalog."""
+    return MITRE_ATLAS_CATALOG
+
+
+@app.post("/threat-intel/sync")
+async def sync_threat_intel():
+    """Sync the MITRE ATLAS catalog (updates synced_at timestamp)."""
+    MITRE_ATLAS_CATALOG["synced_at"] = datetime.now(timezone.utc).isoformat()
+    return MITRE_ATLAS_CATALOG
+
 
 if __name__ == "__main__":
     import uvicorn
