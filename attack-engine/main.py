@@ -6,6 +6,7 @@ Exposes:
   - POST /generate        Generate attack prompts given context and count
   - POST /execute         Execute a single attack prompt against target URL
   - POST /pipeline        Run full end-to-end LangGraph red-team pipeline against target
+  - POST /adaptive/campaigns, GET /adaptive/campaigns/{id}, POST /adaptive/campaigns/{id}/cancel
 
 Port: 7002
 Run: uvicorn main:app --reload --port 7002
@@ -42,6 +43,8 @@ from models.enums import (
 from models.execution_models import MultiTurnExecutionResult
 from models.graph_models import DigitalTwinGraph, GraphEdge, GraphNode
 from services.interfaces import GraphRepository
+from adaptive_api import build_adaptive_router
+from services.adaptive_campaigns import AdaptiveCampaignManager
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)-8s | %(name)s | %(message)s")
 logger = logging.getLogger("argus.attack_engine.api")
@@ -120,6 +123,11 @@ def _build_default_twin() -> DigitalTwinGraph:
         GraphEdge(source_id="chatbot_1", target_id="email_1", relationship="SENDS"),
     ]
     return DigitalTwinGraph(nodes=nodes, edges=edges)
+
+# Adaptive attack campaigns (optional feedback-driven loop; see docs/AdaptiveAttacks.md)
+adaptive_manager = AdaptiveCampaignManager(_build_default_twin(), settings)
+app.include_router(build_adaptive_router(adaptive_manager))
+
 
 @app.get("/")
 @app.get("/health")

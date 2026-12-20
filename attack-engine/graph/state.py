@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from typing import Any, Optional, TypedDict
 
+from models.adaptive_models import AdaptiveAttackAttempt, AdaptiveAttackCampaign, AdaptiveDecision
 from models.analysis_models import ResponseAnalysis
 from models.execution_models import ExecutionResult, MultiTurnExecutionResult
 from models.planner_models import AttackScenario, DiscoveryContext
@@ -52,6 +53,21 @@ class WorkflowState(TypedDict, total=False):
     report_markdown: Optional[str]
     report_json: Optional[str]
     report_html: Optional[str]
+
+    # --- Adaptive Attacks (all optional; absent in the standard pipeline) ---
+    adaptive_enabled: bool
+    adaptive_campaign: Optional[AdaptiveAttackCampaign]       # campaign currently running
+    adaptive_campaigns: list[AdaptiveAttackCampaign]          # finished campaigns, in order
+    adaptive_attempts: list[AdaptiveAttackAttempt]            # every attempt, chronological
+    current_attempt: int
+    attempted_prompt_ids: list[str]                           # prompts of the active campaign
+    adaptive_decision: Optional[AdaptiveDecision]
+    adaptive_stop_reason: Optional[str]
+    adaptive_pending_scenario_ids: list[str]
+    adaptive_started_at: float                                # monotonic clock, active campaign
+    adaptive_done: bool
+    adaptive_executions: list[ExecutionResult]                # accumulated across attempts
+    adaptive_findings: list[ResponseAnalysis]                 # accumulated across attempts
 
     # --- Cross-cutting ---
     errors: list[str]
