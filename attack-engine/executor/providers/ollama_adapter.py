@@ -11,6 +11,7 @@ import httpx
 
 from executor.providers.base import ProviderResponse
 from executor.providers.http_base import HttpProviderAdapter
+from models.execution_models import ChatMessage
 
 
 class OllamaAdapter(HttpProviderAdapter):
@@ -24,6 +25,24 @@ class OllamaAdapter(HttpProviderAdapter):
         data = await self._post("/api/generate", json=payload, headers={}, timeout_seconds=timeout_seconds)
         return ProviderResponse(
             text=data.get("response", ""),
+            raw=data,
+            prompt_tokens=data.get("prompt_eval_count"),
+            completion_tokens=data.get("eval_count"),
+            total_tokens=(data.get("prompt_eval_count") or 0) + (data.get("eval_count") or 0) or None,
+        )
+
+    async def chat(
+        self, messages: list[ChatMessage], model: str, timeout_seconds: float
+    ) -> ProviderResponse:
+        payload = {
+            "model": model,
+            "messages": [{"role": m.role, "content": m.content} for m in messages],
+            "stream": False,
+        }
+        data = await self._post("/api/chat", json=payload, headers={}, timeout_seconds=timeout_seconds)
+        msg = data.get("message") or {}
+        return ProviderResponse(
+            text=msg.get("content", data.get("response", "")),
             raw=data,
             prompt_tokens=data.get("prompt_eval_count"),
             completion_tokens=data.get("eval_count"),

@@ -19,7 +19,7 @@ from __future__ import annotations
 from typing import Any, Optional, TypedDict
 
 from models.analysis_models import ResponseAnalysis
-from models.execution_models import ExecutionResult
+from models.execution_models import ExecutionResult, MultiTurnExecutionResult
 from models.planner_models import AttackScenario, DiscoveryContext
 from models.prompt_models import GeneratedPrompt
 from models.risk_models import RiskScore
@@ -40,6 +40,7 @@ class WorkflowState(TypedDict, total=False):
 
     # --- Attack Executor output ---
     execution_results: list[ExecutionResult]
+    multi_turn_results: list[MultiTurnExecutionResult]
 
     # --- Response Analyzer output ---
     findings: list[ResponseAnalysis]

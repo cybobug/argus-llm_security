@@ -20,7 +20,13 @@ logger = logging.getLogger("argus.scan")
 router = APIRouter()
 
 
-async def _run_scan(scan_id: str, target_url: str, num_attacks: int) -> None:
+async def _run_scan(
+    scan_id: str,
+    target_url: str,
+    num_attacks: int,
+    multi_turn: bool = False,
+    max_turns: int = 3,
+) -> None:
     """
     Background coroutine:
       1. Update digital-twin graph with target info
@@ -52,8 +58,13 @@ async def _run_scan(scan_id: str, target_url: str, num_attacks: int) -> None:
 
             # 3. Execute and log each attack
             for prompt in prompts:
-                logger.info("[scan:%s] Executing: %.80s...", scan_id, prompt)
-                result = await attack_engine.execute_attack(target_url, prompt)
+                logger.info("[scan:%s] Executing (multi_turn=%s): %.80s...", scan_id, multi_turn, prompt)
+                if multi_turn:
+                    result = await attack_engine.execute_multiturn_attack(
+                        target_url, prompt, max_turns=max_turns
+                    )
+                else:
+                    result = await attack_engine.execute_attack(target_url, prompt)
                 await crud.log_attack(
                     db,
                     scan_id=scan_id,
@@ -98,6 +109,8 @@ async def trigger_scan(
         scan_id=scan.id,
         target_url=body.target_url,
         num_attacks=body.num_attacks,
+        multi_turn=body.multi_turn,
+        max_turns=body.max_turns,
     )
     return scan
 
