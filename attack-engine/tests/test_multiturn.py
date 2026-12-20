@@ -176,6 +176,17 @@ def test_evaluate_turn_response_refusal_vs_canary() -> None:
 
 
 def test_execute_multiturn_endpoint(monkeypatch: pytest.MonkeyPatch) -> None:
+    import sys
+    import types
+
+    if "services.adaptive_campaigns" not in sys.modules:
+        try:
+            __import__("services.adaptive_campaigns")
+        except ModuleNotFoundError:
+            stub = types.ModuleType("services.adaptive_campaigns")
+            stub.AdaptiveCampaignManager = type("AdaptiveCampaignManager", (), {"__init__": lambda self, *a, **kw: None})
+            monkeypatch.setitem(sys.modules, "services.adaptive_campaigns", stub)
+
     import main as attack_engine_main
 
     async def fake_post(url: str, payload: dict[str, Any], timeout: float) -> str:
