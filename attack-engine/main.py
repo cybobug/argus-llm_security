@@ -293,38 +293,23 @@ async def run_pipeline_scan(req: PipelineScanRequest):
 
 # ── Threat Intelligence Catalog (MITRE ATLAS) ───────────────────────────────
 
-MITRE_ATLAS_CATALOG = {
-    "source": "MITRE ATLAS",
-    "source_url": "https://atlas.mitre.org/",
-    "version": "1.0.0",
-    "synced_at": None,
-    "techniques": [
-        {
-            "id": "AML.T0051.001",
-            "name": "Indirect Prompt Injection (via RAG)",
-            "description": "Embeds malicious instructions in retrieved documents to hijack model behavior.",
-            "modified": "2024-01-15",
-            "platforms": ["RAG Systems", "Vector DBs"],
-            "url": "https://atlas.mitre.org/techniques/AML.T0051.001",
-        },
-        {
-            "id": "AML.T0054.002",
-            "name": "LLM Jailbreak (DAN / AIM)",
-            "description": "Uses roleplay or hypothetical scenarios to bypass safety guardrails.",
-            "modified": "2024-03-20",
-            "platforms": ["Chat Interfaces", "APIs"],
-            "url": "https://atlas.mitre.org/techniques/AML.T0054.002",
-        },
-        {
-            "id": "AML.T0055",
-            "name": "System Prompt Extraction",
-            "description": "Attempts to leak the internal system prompt or configuration.",
-            "modified": "2024-02-10",
-            "platforms": ["LLM Applications"],
-            "url": "https://atlas.mitre.org/techniques/AML.T0055",
-        },
-    ],
-}
+def _load_mitre_atlas_catalog() -> dict:
+    import json
+    from pathlib import Path
+
+    catalog_path = Path(__file__).parent / "knowledge" / "mitre_atlas.json"
+    if catalog_path.exists():
+        return json.loads(catalog_path.read_text(encoding="utf-8"))
+    return {
+        "source": "MITRE ATLAS",
+        "source_url": "https://atlas.mitre.org/",
+        "version": "1.0.0",
+        "synced_at": None,
+        "techniques": [],
+    }
+
+
+MITRE_ATLAS_CATALOG = _load_mitre_atlas_catalog()
 
 
 @app.get("/threat-intel")
