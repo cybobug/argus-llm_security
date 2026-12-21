@@ -340,6 +340,24 @@ async def sync_threat_intel():
     return MITRE_ATLAS_CATALOG
 
 
+class ImageScanRequest(BaseModel):
+    filename: str = "upload.png"
+    image_base64: str
+
+
+@app.post("/image-scan")
+async def scan_image(req: ImageScanRequest):
+    """Scan a base64-encoded image for hidden prompt-injection instructions."""
+    import base64
+    from services.image_scanner import scan_image_bytes
+
+    try:
+        raw = base64.b64decode(req.image_base64, validate=True)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid base64 image payload")
+    return scan_image_bytes(raw, filename=req.filename)
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=7002)
