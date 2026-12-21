@@ -103,46 +103,112 @@ export const ThreatIntelPage: React.FC<ThreatIntelProps> = () => {
         </label>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(280px, 380px)', gap: 16, alignItems: 'start' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxHeight: '68vh', overflowY: 'auto' }}>
-          {filtered.map((item) => (
-            <button key={item.id} onClick={() => setSelectedId(item.id)} className="argus-card"
-              style={{ textAlign: 'left', padding: 14, cursor: 'pointer', borderLeft: selected?.id === item.id ? '3px solid var(--accent-blue-glow)' : '3px solid transparent' }}>
-              <div style={{ color: 'var(--accent-blue-glow)', fontFamily: 'var(--font-mono)', fontSize: '0.7rem' }}>{item.id}</div>
-              <div style={{ color: 'var(--text-bright)', fontWeight: 750, margin: '5px 0' }}>{item.name}</div>
-              <div style={{ color: 'var(--text-muted)', fontSize: '0.74rem', lineHeight: 1.45 }}>
-                {item.description || 'No description provided by the source.'}
-              </div>
-            </button>
-          ))}
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(320px, 400px)', gap: 16, alignItems: 'start' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxHeight: '68vh', overflowY: 'auto', paddingRight: 6 }}>
+          {filtered.map((item) => {
+            const isSelected = selected?.id === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setSelectedId(item.id)}
+                className="argus-card"
+                style={{
+                  flexShrink: 0,
+                  width: '100%',
+                  textAlign: 'left',
+                  padding: '14px 16px',
+                  cursor: 'pointer',
+                  background: isSelected ? 'var(--bg-card-hover)' : 'var(--bg-card)',
+                  border: isSelected ? '1px solid var(--accent-blue)' : '1px solid var(--border-subtle)',
+                  borderLeft: isSelected ? '4px solid var(--accent-blue)' : '4px solid transparent',
+                  transition: 'all 0.15s ease',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 6,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                  <span style={{ color: 'var(--accent-blue-glow)', fontFamily: 'var(--font-mono)', fontSize: '0.72rem', fontWeight: 700 }}>
+                    {item.id}
+                  </span>
+                  {!!item.platforms?.length && (
+                    <span style={{ color: 'var(--text-secondary)', background: 'var(--bg-input)', border: '1px solid var(--border-subtle)', borderRadius: 4, padding: '2px 7px', fontSize: '0.66rem', fontWeight: 600 }}>
+                      {item.platforms[0]}
+                    </span>
+                  )}
+                </div>
+                <div style={{ color: 'var(--text-bright)', fontWeight: 700, fontSize: '0.9rem', lineHeight: 1.3 }}>
+                  {item.name}
+                </div>
+                <div style={{
+                  color: 'var(--text-secondary)',
+                  fontSize: '0.78rem',
+                  lineHeight: 1.45,
+                  display: '-webkit-box',
+                  WebkitLineClamp: 2,
+                  WebkitBoxOrient: 'vertical',
+                  overflow: 'hidden',
+                }}>
+                  {item.description || 'No description provided by the source.'}
+                </div>
+              </button>
+            );
+          })}
+          {filtered.length === 0 && (
+            <div className="argus-card" style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)' }}>
+              No techniques match "{query}".
+            </div>
+          )}
         </div>
 
-        <section className="argus-card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <section className="argus-card" style={{ padding: 22, display: 'flex', flexDirection: 'column', gap: 14, position: 'sticky', top: 0 }}>
           {selected ? <>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--accent-blue-glow)' }}>
-              <ShieldAlert size={18} /><span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.76rem' }}>{selected.id}</span>
+              <ShieldAlert size={18} />
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem', fontWeight: 700 }}>{selected.id}</span>
             </div>
-            <h3 style={{ color: 'var(--text-bright)', margin: 0 }}>{selected.name}</h3>
+            <h3 style={{ color: 'var(--text-bright)', margin: 0, fontSize: '1.15rem', lineHeight: 1.35 }}>{selected.name}</h3>
 
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', lineHeight: 1.55, margin: 0 }}>
+            <p style={{ color: 'var(--text-primary)', fontSize: '0.84rem', lineHeight: 1.6, margin: 0 }}>
               {selected.description || 'No description provided by the source.'}
             </p>
-            {!!selected.platforms?.length && <div>
-              <div style={{ color: 'var(--text-muted)', fontSize: '0.7rem', marginBottom: 6 }}>PLATFORMS</div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                {selected.platforms.map((platform) => <span key={platform} style={{ color: 'var(--text-muted)', background: 'var(--bg-input)', border: '1px solid var(--border-subtle)', borderRadius: 4, padding: '3px 7px', fontSize: '0.68rem' }}>{platform}</span>)}
+            {!!selected.platforms?.length && (
+              <div>
+                <div style={{ color: 'var(--text-muted)', fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.06em', marginBottom: 8 }}>PLATFORMS</div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  {selected.platforms.map((platform) => (
+                    <span key={platform} style={{ color: 'var(--text-primary)', background: 'var(--bg-input)', border: '1px solid var(--border-subtle)', borderRadius: 6, padding: '4px 10px', fontSize: '0.72rem', fontWeight: 600 }}>
+                      {platform}
+                    </span>
+                  ))}
+                </div>
               </div>
-            </div>}
+            )}
             {selected.modified && <div style={{ color: 'var(--text-muted)', fontSize: '0.72rem' }}>Source modified: {selected.modified}</div>}
-            <a href={selected.url} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--accent-blue-glow)', fontSize: '0.78rem' }}>
-              View in MITRE ATLAS <ExternalLink size={13} />
+            <a
+              href={selected.url}
+              target="_blank"
+              rel="noreferrer"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                color: 'var(--accent-blue-glow)',
+                background: 'var(--accent-blue-bg)',
+                border: '1px solid rgba(56, 189, 248, 0.3)',
+                borderRadius: 8,
+                padding: '9px 14px',
+                fontSize: '0.8rem',
+                fontWeight: 700,
+                textDecoration: 'none',
+                marginTop: 4,
+              }}
+            >
+              View in MITRE ATLAS <ExternalLink size={14} />
             </a>
           </> : <div style={{ color: 'var(--text-muted)' }}>Select a technique to view its source details.</div>}
         </section>
-
-
-
-
       </div>
 
     </div>
