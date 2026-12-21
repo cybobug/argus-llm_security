@@ -53,7 +53,8 @@ const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : '-')
 export const AdaptiveCampaignsPage: React.FC = () => {
   const api = useMemo(() => new AdaptiveApi(), []);
   const [signedIn, setSignedIn] = useState<boolean>(!!api.token);
-  const [credentials, setCredentials] = useState({ username: '', password: '' });
+  const [credentials, setCredentials] = useState({ username: '', email: '', password: '' });
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
 
   const [adaptiveEnabled, setAdaptiveEnabled] = useState(true);
   const [targetUrl, setTargetUrl] = useState('http://localhost:7003/chat');
@@ -110,12 +111,27 @@ export const AdaptiveCampaignsPage: React.FC = () => {
     return () => { if (timer.current) window.clearInterval(timer.current); };
   }, [selectedId, signedIn, refreshDetail]);
 
-  const signIn = async (ev: React.FormEvent) => {
+  const submitAuth = async (ev: React.FormEvent) => {
     ev.preventDefault();
     setBusy(true); setError(null);
     try {
+      if (authMode === 'register') {
+        const res = await fetch('http://localhost:8000/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: credentials.username,
+            email: credentials.email || `${credentials.username}@argus.local`,
+            password: credentials.password,
+          }),
+        });
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error(body.detail || `Registration failed (${res.status})`);
+        }
+      }
       await api.signIn(credentials.username, credentials.password);
-      setCredentials({ username: '', password: '' });
+      setCredentials({ username: '', email: '', password: '' });
       setSignedIn(true);
     } catch (e) { fail(e); } finally { setBusy(false); }
   };
@@ -162,14 +178,46 @@ export const AdaptiveCampaignsPage: React.FC = () => {
       )}
 
       {!signedIn ? (
-        <form onSubmit={signIn} style={{ ...card, display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-          <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Sign in to the ARGUS backend to view and run campaigns.</span>
-          <input style={input} placeholder="Username" value={credentials.username} autoComplete="username"
-            onChange={(e) => setCredentials({ ...credentials, username: e.target.value })} />
-          <input style={input} placeholder="Password" type="password" value={credentials.password} autoComplete="current-password"
-            onChange={(e) => setCredentials({ ...credentials, password: e.target.value })} />
-          <button style={button} type="submit" disabled={busy}><LogIn size={13} /> Sign in</button>
-        </form>
+        <>
+          <form onSubmit={submitAuth} style={{ ...card, display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+              <span style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-bright)' }}>
+                {authMode === 'login' ? 'Sign in to ARGUS backend' : 'Create an ARGUS account'}
+              </span>
+              <button
+                type="button"
+                onClick={() => { setAuthMode(authMode === 'login' ? 'register' : 'login'); setError(null); }}
+                style={{ background: 'none', border: 'none', color: 'var(--accent-blue-glow)', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer' }}
+              >
+                {authMode === 'login' ? 'Need an account? Create one' : 'Already have an account? Sign in'}
+              </button>
+            </div>
+            <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+              <input style={input} placeholder="Username" value={credentials.username} autoComplete="username" required
+                onChange={(e) => setCredentials({ ...credentials, username: e.target.value })} />
+              {authMode === 'register' && (
+                <input style={input} placeholder="Email (optional)" type="email" value={credentials.email} autoComplete="email"
+                  onChange={(e) => setCredentials({ ...credentials, email: e.target.value })} />
+              )}
+              <input style={input} placeholder="Password" type="password" value={credentials.password}
+                autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} required
+                onChange={(e) => setCredentials({ ...credentials, password: e.target.value })} />
+              <button style={button} type="submit" disabled={busy}>
+                <LogIn size={13} /> {authMode === 'login' ? 'Sign in' : 'Create account'}
+              </button>
+            </div>
+          </form>
+
+          <div style={{ ...card, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-bright)' }}>How to use Adaptive Campaigns</div>
+            <ol style={{ margin: 0, paddingLeft: '18px', fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.7 }}>
+              <li><strong>Create an account</strong> (or sign in) to authenticate with the backend on port <code>8000</code>.</li>
+              <li>Ensure <strong>Attack Engine</strong> (port <code>7002</code>) and <strong>Target Chatbot</strong> (port <code>7003</code>) are running via <code>./start.sh</code>.</li>
+              <li>Enter your authorized target URL (e.g. <code>http://localhost:7003/chat</code>), pick max attempts (1–20), and click <strong>Start adaptive assessment</strong>.</li>
+              <li>Watch each sequential attempt, why the strategy changed after a refusal, and the final verdict in the timeline.</li>
+            </ol>
+          </div>
+        </>
       ) : (
         <>
           <div style={{ ...card, display: 'flex', gap: '12px', alignItems: 'flex-end', flexWrap: 'wrap' }}>
