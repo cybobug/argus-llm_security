@@ -10,7 +10,8 @@ import {
   Settings,
   Activity,
   Bot,
-  ChevronDown
+  ChevronDown,
+  Zap
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -23,6 +24,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab }) => 
     { id: 'overview', label: 'SOC Dashboard', icon: Activity },
     { id: 'target-chatbot', label: 'Target Chatbot', icon: Bot, badge: 'Live RAG' },
     { id: 'scans', label: 'Security Assessments', icon: Radar },
+    { id: 'adaptive', label: 'Adaptive Campaigns', icon: Zap },
   ];
 
   const graphNav = [

@@ -83,7 +83,7 @@ app.add_middleware(
 )
 
 # ── Routers ───────────────────────────────────────────────────────────────────
-from routes import login, scan, history, report, dashboard, graph, network  # noqa: E402
+from routes import login, scan, history, report, dashboard, graph, network, adaptive  # noqa: E402
 
 app.include_router(login.router,     prefix="/auth",      tags=["Auth"])
 app.include_router(scan.router,      prefix="/scan",      tags=["Scan"])
