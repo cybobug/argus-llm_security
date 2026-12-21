@@ -33,14 +33,14 @@ cd "$ROOT_DIR"
 # 2. Attack Engine Microservice (Port 7002)
 echo "⚔️  [2/4] Starting Attack Engine on http://localhost:7002 ..."
 cd "$ROOT_DIR/attack-engine"
-"$ROOT_DIR/attack-engine/venv/bin/uvicorn" main:app --port 7002 > /dev/null 2>&1 &
+ADAPTIVE_ALLOWED_TARGET_HOSTS=localhost,127.0.0.1 "$ROOT_DIR/attack-engine/venv/bin/uvicorn" main:app --port 7002 > /dev/null 2>&1 &
 ATTACK_PID=$!
 cd "$ROOT_DIR"
 
 # 3. Backend Gateway & Network Inspector (Port 8000)
 echo "🌐 [3/4] Starting Backend Gateway on http://localhost:8000 ..."
 cd "$ROOT_DIR/backend"
-"$ROOT_DIR/backend/venv/bin/uvicorn" main:app --port 8000 > /dev/null 2>&1 &
+MOCK_SERVICES=false ATTACK_ENGINE_URL=http://localhost:7002 "$ROOT_DIR/backend/venv/bin/uvicorn" main:app --port 8000 > /dev/null 2>&1 &
 BACKEND_PID=$!
 cd "$ROOT_DIR"
 
